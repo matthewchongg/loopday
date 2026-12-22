@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="google-site-verification" content="2zy81-_Ilf9YGvvkm22yJ4Z3y7hH9PEjKELTh50nAm0" />
+  <title>Loopday — Your schedule, on autopilot</title>
+  <meta name="description" content="LoopDay scans incoming coursework, deadlines, and class updates, structures your priorities with AI, and automatically syncs them into Google Calendar. Awaiting Google Workspace Marketplace verification.">
+  <link rel="icon" type="image/jpeg" href="./assets/loopday-icon.jpg">
+
+  <!-- Typography: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              coral: '#FF5733',
+              'coral-hover': '#F04C27',
+              'coral-light': '#FFF0EB',
+              'coral-tint': '#FFE5DC',
+              navy: '#1E2538',
+              'navy-dark': '#111827',
+              'navy-light': '#2E3850',
+              'navy-muted': '#4B5565',
+              warm: '#FAF7F5',
+              card: '#FFFFFF',
+            }
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(30, 37, 56, 0.05), 0 2px 6px -1px rgba(255, 87, 51, 0.03)',
+            'card-hover': '0 20px 35px -8px rgba(255, 87, 51, 0.12), 0 10px 15px -3px rgba(30, 37, 56, 0.04)',
+            'coral-glow': '0 0 25px -3px rgba(255, 87, 51, 0.35)',
+            'mockup': '0 25px 60px -15px rgba(30, 37, 56, 0.18)',
+          },
+          keyframes: {
+            pulseSubtle: {
+              '0%, 100%': { transform: 'scale(1)', opacity: '1' },
+              '50%': { transform: 'scale(1.04)', opacity: '0.9' },
+            },
+            spinSlow: {
+              '0%': { transform: 'rotate(0deg)' },
+              '100%': { transform: 'rotate(360deg)' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            }
+          },
+          animation: {
+            'pulse-subtle': 'pulseSubtle 3s ease-in-out infinite',
+            'spin-slow': 'spinSlow 12s linear infinite',
+            'float': 'float 4s ease-in-out infinite',
+            'float-delayed': 'float 4s ease-in-out 2s infinite',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons (pinned version for supply-chain safety) -->
+  <script src="https://unpkg.com/lucide@0.456.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF7F5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E2D9D2;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #FF5733;
+    }
+
+    /* Subtle background grid pattern */
+    .bg-grid-pattern {
+      background-size: 32px 32px;
+      background-image: 
+        linear-gradient(to right, rgba(30, 37, 56, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 37, 56, 0.03) 1px, transparent 1px);
+    }
+
+    /* Soft ambient peach glow */
+    .radial-peach {
+      background: radial-gradient(circle at 50% 0%, rgba(255, 240, 235, 0.95) 0%, rgba(250, 247, 245, 0.5) 55%, transparent 80%);
+    }
+
+    .badge-glow {
+      box-shadow: 0 0 15px rgba(255, 87, 51, 0.2);
+    }
+
+    @keyframes demoProgress {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+
+    .animate-step-progress {
+      animation: demoProgress 5.5s linear forwards;
+    }
+
+    .animate-sim-progress {
+      animation: demoProgress 6s linear forwards;
+    }
+  </style>
+</head>
+<body class="bg-brand-warm text-brand-navy antialiased selection:bg-brand-coral selection:text-white relative overflow-x-hidden min-h-screen">
+
+  <!-- Ambient Light Orbs -->
+  <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] pointer-events-none -z-10 radial-peach"></div>
+  <div class="fixed top-[450px] -right-32 w-[600px] h-[600px] rounded-full bg-brand-coral-light/50 blur-3xl pointer-events-none -z-10"></div>
+  <div class="fixed top-[1100px] -left-32 w-[600px] h-[600px] rounded-full bg-brand-coral-tint/40 blur-3xl pointer-events-none -z-10"></div>
+
+  <!-- ========================================================================= -->
+  <!-- 1. NAVIGATION BAR -->
+  <!-- ========================================================================= -->
+  <header class="sticky top-0 z-50 backdrop-blur-md bg-brand-warm/85 border-b border-black/[0.04] transition-all duration-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-[72px]">
+        
+        <!-- Brand Logo -->
+        <a href="#" class="flex items-center gap-3 group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-coral rounded-xl p-1">
+          <div class="relative w-11 h-11 rounded-2xl overflow-hidden shadow-sm border border-brand-coral/20 group-hover:scale-105 group-hover:shadow-md transition-all duration-300">
+            <img src="./assets/loopday-icon.jpg" alt="LoopDay Logo Icon" class="w-full h-full object-cover">
+          </div>
+          <div class="flex flex-col">
+            <span class="text-2xl font-extrabold tracking-tight leading-none">
+              <span class="text-brand-navy">Loop</span><span class="text-brand-coral">day</span>
+            </span>
+            <span class="text-[10px] uppercase font-semibold tracking-wider text-brand-navy-muted">Schedule Autopilot</span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden lg:flex items-center gap-6 xl:gap-8 text-[15px] font-medium text-brand-navy-muted whitespace-nowrap">
+          <a href="#features" class="hover:text-brand-coral transition-colors duration-150">Features</a>
+          <a href="#how-it-works" class="hover:text-brand-coral transition-colors duration-150">How It Works</a>
+          <a href="#live-demo" class="hover:text-brand-coral transition-colors duration-150">Interactive Demo</a>
+          <a href="#faq" class="hover:text-brand-coral transition-colors duration-150">FAQ</a>
+        </nav>
+
+        <!-- Right Action Button -->
+        <div class="hidden lg:flex items-center shrink-0">
+          <a href="https://github.com/matthewchongg/loopday" target="_blank" rel="noopener noreferrer" 
+             class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-brand-navy font-semibold text-sm shadow-sm hover:border-slate-300 transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap">
+            <i data-lucide="github" class="w-4 h-4 text-brand-navy shrink-0"></i>
+            <span>View on GitHub</span>
+          </a>
+        </div>
+
+        <!-- Compact / Mobile Dropdown Toggle Button -->
+        <button id="mobileMenuBtn" type="button" aria-label="Toggle Navigation Menu" aria-expanded="false" aria-controls="mobileMenu"
+                class="lg:hidden inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200/80 bg-white text-brand-navy hover:bg-brand-coral-light hover:border-brand-coral/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-coral transition-colors shadow-sm">
+          <span class="text-xs font-semibold hidden sm:inline">Menu</span>
+          <i data-lucide="menu" id="menuIconOpen" class="w-5 h-5"></i>
+          <i data-lucide="x" id="menuIconClose" class="w-5 h-5 hidden"></i>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Responsive Dropdown Navigation Bar -->
+    <div id="mobileMenu" class="hidden lg:hidden border-b border-slate-200/70 bg-white/95 backdrop-blur-lg px-4 sm:px-6 py-4 shadow-lg">
+      <div class="max-w-7xl mx-auto flex flex-col gap-1 text-base font-medium text-brand-navy">
+        <a href="#features" class="mobile-nav-link hover:text-brand-coral hover:bg-brand-warm px-3 py-2.5 rounded-xl transition-colors">Features</a>
+        <a href="#how-it-works" class="mobile-nav-link hover:text-brand-coral hover:bg-brand-warm px-3 py-2.5 rounded-xl transition-colors">How It Works</a>
+        <a href="#live-demo" class="mobile-nav-link hover:text-brand-coral hover:bg-brand-warm px-3 py-2.5 rounded-xl transition-colors">Interactive Demo</a>
+        <a href="#faq" class="mobile-nav-link hover:text-brand-coral hover:bg-brand-warm px-3 py-2.5 rounded-xl transition-colors">FAQ</a>
+        <div class="pt-3 mt-2 border-t border-slate-100">
+          <a href="https://github.com/matthewchongg/loopday" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 w-full py-3 rounded-xl border border-slate-200 text-brand-navy font-semibold text-sm bg-slate-50 hover:bg-slate-100 transition-colors">
+            <i data-lucide="github" class="w-4 h-4"></i>
+            <span>View on GitHub</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- 2. HERO SECTION -->
+  <!-- ========================================================================= -->
+  <section class="relative pt-8 pb-14 md:pt-12 md:pb-20 overflow-hidden bg-grid-pattern">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Center Content -->
+      <div class="text-center max-w-3xl mx-auto mb-10 md:mb-12">
+        
+        <!-- Verification & Launch Announcement Pill -->
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50/95 border border-amber-200/80 text-amber-900 text-xs sm:text-sm font-semibold mb-5 shadow-sm">
+          <span class="flex h-2 w-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+          <span>Awaiting Google verification for Marketplace launch • Store install coming soon</span>
+        </div>
+
+        <!-- Headline -->
+        <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-brand-navy leading-[1.06] mb-4">
+          Your schedule, <br class="hidden sm:inline" />
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-coral via-[#FF6A48] to-[#F05A36]">
+            on autopilot.
+          </span>
+        </h1>
+
+        <!-- Subheadline -->
+        <p class="text-base sm:text-lg md:text-xl text-brand-navy-muted leading-relaxed font-normal mb-7 max-w-2xl mx-auto">
+          Stop manually copying deadlines and appointments into your calendar. <strong class="text-brand-navy font-semibold"><span class="text-brand-navy">Loop</span><span class="text-brand-coral">day</span></strong> scans your incoming coursework and commitments, structures your deadlines with Gemini AI, and auto-syncs them into Google Calendar seamlessly.
+        </p>
+
+        <!-- Dual CTA Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <a href="#live-demo" 
+             class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-brand-coral hover:bg-brand-coral-hover text-white text-base font-bold shadow-lg shadow-brand-coral/25 hover:shadow-coral-glow hover:-translate-y-0.5 transition-all duration-300">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            <span>Try Interactive Demo</span>
+          </a>
+
+          <a href="https://github.com/matthewchongg/loopday" target="_blank" rel="noopener noreferrer" 
+             class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-brand-navy text-base font-semibold border border-slate-200/90 shadow-soft hover:border-slate-300 hover:-translate-y-0.5 transition-all duration-300">
+            <i data-lucide="star" class="w-5 h-5 text-amber-500 fill-amber-500"></i>
+            <span>Star on GitHub</span>
+          </a>
+        </div>
+
+        <!-- Social Proof Sub-tag -->
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-brand-navy-muted font-medium">
+          <span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i> Free Forever</span>
+          <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i> Your Emails Stay Private</span>
+          <span class="flex items-center gap-1.5"><i data-lucide="calendar" class="w-4 h-4 text-brand-coral"></i> Built for Gmail &amp; Google Calendar</span>
+        </div>
+
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- INTERACTIVE HERO MOCKUP: THE LOOPDAY TRANSFORMATION DASHBOARD -->
+      <!-- ========================================================================= -->
+      <div class="relative max-w-5xl mx-auto">
+        
+        <!-- Floating Badges on Large Desktop (positioned clear of URL bar) -->
+        <div class="hidden xl:flex items-center gap-3 absolute -top-9 -left-5 z-20 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-card-hover animate-float">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+            <i data-lucide="zap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Smart AI Reader</div>
+            <div class="text-xs font-bold text-brand-navy">Finds dates in seconds</div>
+          </div>
+        </div>
+
+        <div class="hidden xl:flex items-center gap-3 absolute -bottom-8 -right-5 z-20 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-card-hover animate-float-delayed">
+          <div class="w-9 h-9 rounded-xl bg-brand-coral-light flex items-center justify-center text-brand-coral">
+            <i data-lucide="refresh-cw" class="w-5 h-5 animate-spin-slow"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Google Calendar</div>
+            <div class="text-xs font-bold text-brand-navy">Always up to date</div>
+          </div>
+        </div>
+
+        <!-- Main Mockup Container -->
+        <div class="rounded-3xl border border-slate-200/80 bg-white shadow-mockup overflow-hidden">
+          
+          <!-- Mockup Top Window Bar -->
+          <div class="bg-slate-50/90 border-b border-slate-200/70 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+              <span class="ml-3 text-xs font-mono font-medium text-slate-400 hidden sm:inline">loopday.workspace.google.com/sync</span>
+            </div>
+
+            <!-- Tab Switcher inside Hero Mockup -->
+            <div class="flex items-center bg-slate-200/60 p-1 rounded-xl text-xs font-semibold">
+              <button id="heroTabWorkflow" onclick="switchHeroTab('workflow')" class="px-3 py-1.5 rounded-lg bg-white shadow-sm text-brand-navy transition-all">
+                Workflow View
+              </button>
+              <button id="heroTabSidebar" onclick="switchHeroTab('sidebar')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-brand-navy transition-all flex items-center gap-1.5">
+                <span>Native Add-on Preview</span>
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 1: WORKFLOW VIEW (Email -> AI Extraction -> Calendar Blocks) -->
+          <div id="heroWorkflowView" class="p-4 sm:p-7 bg-[#FCFCFD]">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              
+              <!-- Left Column: Raw Incoming Email (Unstructured) -->
+              <div class="md:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative group hover:border-brand-coral/40 transition-all">
+                <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-3">
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center">
+                      <i data-lucide="mail" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                      <div class="text-xs font-bold text-slate-800">New Coursework Email</div>
+                      <div class="text-[11px] text-slate-400 font-mono">lms-alerts@university.edu</div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold border border-amber-200/60">Unstructured</span>
+                </div>
+
+                <div class="text-xs text-slate-600 space-y-2 leading-relaxed font-sans bg-slate-50/70 p-3.5 rounded-xl border border-dashed border-slate-200">
+                  <p class="font-semibold text-slate-800">Subject: AMA1702 - Exercise 8 &amp; Project Milestone Released</p>
+                  <p class="text-[11px]">
+                    "Students, please note that Weekly Exercise 8 has been posted. Submission is strictly due by <strong>Sunday, 31 Oct at 23:59</strong>. Also schedule at least 2 hours for preliminary data cleaning."
+                  </p>
+                </div>
+
+                <!-- Extraction Indicator -->
+                <div class="mt-4 flex items-center justify-between text-[11px] text-brand-navy-muted">
+                  <span class="flex items-center gap-1.5">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i> Scanned by LoopDay trigger
+                  </span>
+                  <span class="text-brand-coral font-semibold flex items-center gap-1">
+                    Parsing <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Center Column: Processing Loop / Autopilot Indicator -->
+              <div class="md:col-span-2 flex flex-col items-center justify-center py-2 md:py-0">
+                <div class="relative flex items-center justify-center w-14 h-14 rounded-2xl bg-brand-coral-light border border-brand-coral/30 shadow-sm animate-pulse-subtle">
+                  <div class="w-8 h-8 rounded-full border-2 border-brand-coral border-t-transparent animate-spin"></div>
+                  <i data-lucide="refresh-cw" class="w-4 h-4 text-brand-coral absolute"></i>
+                </div>
+                <div class="mt-2 text-center">
+                  <span class="text-[11px] font-bold text-brand-coral uppercase tracking-wider block">Autopilot</span>
+                  <span class="text-[10px] text-slate-400 font-mono">Gemini AI</span>
+                </div>
+              </div>
+
+              <!-- Right Column: Structured Google Calendar Event Blocks -->
+              <div class="md:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative hover:border-brand-coral/40 transition-all">
+                <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-3">
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                      <i data-lucide="calendar" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                      <div class="text-xs font-bold text-slate-800">Google Calendar Synced</div>
+                      <div class="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        No duplicate detected
+                      </div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200/60">Auto-Scheduled</span>
+                </div>
+
+                <!-- Structured Event Block Cards -->
+                <div class="space-y-2.5">
+                  <!-- Event Block 1: Deadline -->
+                  <div class="p-2.5 rounded-xl bg-orange-50/80 border-l-4 border-l-brand-coral border border-orange-100 flex items-start justify-between">
+                    <div>
+                      <div class="text-xs font-bold text-brand-navy flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-brand-coral"></span>
+                        AMA1702: WeeklyExercise8
+                      </div>
+                      <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
+                        <i data-lucide="clock" class="w-3 h-3 text-brand-coral"></i>
+                        Due: 31 Oct 2026, 23:59
+                      </div>
+                    </div>
+                    <span class="text-[10px] font-semibold bg-white px-2 py-0.5 rounded-md text-brand-coral border border-brand-coral/20">[COURSEWORK]</span>
+                  </div>
+
+                  <!-- Event Block 2: Class Update / Rescheduled -->
+                  <div class="p-2.5 rounded-xl bg-blue-50/80 border-l-4 border-l-blue-600 border border-blue-100 flex items-start justify-between">
+                    <div>
+                      <div class="text-xs font-bold text-blue-950 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                        LEI1102: Class Reminder (Room 402)
+                      </div>
+                      <div class="text-[11px] text-blue-700 mt-0.5 flex items-center gap-1">
+                        <i data-lucide="map-pin" class="w-3 h-3 text-blue-500"></i>
+                        27 Oct 2026 • 08:30 - 10:20
+                      </div>
+                    </div>
+                    <span class="text-[10px] font-semibold bg-white px-2 py-0.5 rounded-md text-blue-600 border border-blue-200">[CLASSUPDATE]</span>
+                  </div>
+
+                  <!-- Future Roadmap Item: Time Blocking -->
+                  <div class="p-2 rounded-xl bg-slate-50/80 border border-dashed border-slate-300 flex items-center justify-between text-xs text-slate-500">
+                    <span class="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-500"></i>
+                      Smart Focus Time-Blocking
+                    </span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-600 font-semibold border border-indigo-100">Future Update</span>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+
+          <!-- TAB 2: NATIVE GOOGLE WORKSPACE ADD-ON PREVIEW -->
+          <div id="heroSidebarView" class="hidden p-6 sm:p-10 bg-slate-900 text-white">
+            <div class="max-w-3xl mx-auto flex flex-col md:flex-row items-center gap-8">
+              
+              <!-- Realistic Mockup of the Google Workspace Sidebar -->
+              <div class="w-full md:w-80 shrink-0 bg-white rounded-3xl shadow-2xl p-4 text-brand-navy border border-slate-700/50">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+                  <div class="flex items-center gap-2">
+                    <img src="./assets/loopday-icon.jpg" class="w-6 h-6 rounded-lg" alt="LoopDay icon">
+                    <span class="font-bold text-sm tracking-tight"><span class="text-brand-navy">Loop</span><span class="text-brand-coral">day</span></span>
+                  </div>
+                  <div class="flex items-center gap-2 text-slate-400">
+                    <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </div>
+                </div>
+
+                <div class="mb-4">
+                  <div class="text-xs font-semibold text-slate-800">Calendar Dashboard</div>
+                  <div class="flex items-center gap-1.5 text-[11px] text-emerald-600 font-medium mt-0.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Service Active (Auto-Syncing)
+                  </div>
+                </div>
+
+                <!-- Coursework List Preview -->
+                <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-2">Recently Added Coursework</div>
+                <div class="space-y-2 mb-4">
+                  <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                    <div class="font-bold text-slate-900">AMA1702: WeeklyExercise8</div>
+                    <div class="text-[11px] text-slate-500">Due: 31 Oct 2026, 23:59</div>
+                  </div>
+                  <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                    <div class="font-bold text-slate-900">AMA1702: WeeklyExercise9</div>
+                    <div class="text-[11px] text-slate-500">Due: 03 Nov 2026, 23:59</div>
+                  </div>
+                  <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                    <div class="font-bold text-slate-900">LEI1102: Assessment 3 Draft</div>
+                    <div class="text-[11px] text-slate-500">Due: 26 Oct 2026, 23:59</div>
+                  </div>
+                </div>
+
+                <!-- Sidebar Buttons -->
+                <div class="space-y-2 pt-2 border-t border-slate-100">
+                  <button class="w-full py-2 px-3 rounded-full border border-slate-300 hover:border-brand-coral text-brand-navy hover:text-brand-coral font-semibold text-xs flex items-center justify-center gap-2 transition-all">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-blue-500"></i>
+                    Sync Unread Emails Now
+                  </button>
+                  <button class="w-full py-2 px-3 rounded-full border border-slate-300 text-slate-600 font-semibold text-xs flex items-center justify-center gap-2">
+                    <i data-lucide="settings" class="w-3.5 h-3.5 text-slate-400"></i>
+                    Settings &amp; Configuration
+                  </button>
+                </div>
+              </div>
+
+              <!-- Sidebar Feature Description -->
+              <div class="space-y-4">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-coral/20 text-brand-coral text-xs font-semibold">
+                  <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                  Native Google Workspace Dock
+                </div>
+                <h3 class="text-2xl font-bold text-white tracking-tight">
+                  Lives directly inside your Gmail and Google Calendar side-panel.
+                </h3>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                  No bulky extensions, no external browser tabs, and zero battery drain. LoopDay runs natively as an approved Google Workspace Add-on powered by Google Apps Script and Gemini AI.
+                </p>
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                  <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60 text-xs">
+                    <div class="font-bold text-brand-coral">One-Click Manual Sync</div>
+                    <div class="text-slate-400 text-[11px] mt-0.5">Force instant scan of newly arrived syllabus emails.</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60 text-xs">
+                    <div class="font-bold text-brand-coral">Intelligent Deduplication</div>
+                    <div class="text-slate-400 text-[11px] mt-0.5">Never creates duplicate calendar events for same task.</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Mockup Bottom Footer Strip -->
+          <div class="px-6 py-3 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-brand-navy-muted">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>LoopDay Autopilot Engine: <strong>Active &amp; Monitoring</strong></span>
+            </div>
+            <div class="flex items-center gap-4 text-[11px]">
+              <span>Powered by <strong>Google Gemini</strong></span>
+              <span class="text-slate-300">•</span>
+              <span>Works right inside Gmail &amp; Calendar</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 3. CORE FEATURES (SIMPLIFIED 3-CARD LAYOUT) -->
+  <!-- ========================================================================= -->
+  <section id="features" class="py-14 md:py-20 bg-white border-t border-slate-200/70 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Section Header -->
+      <div class="text-center max-w-2xl mx-auto mb-10 md:mb-12">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-coral-light text-brand-coral text-xs font-bold uppercase tracking-wider mb-3">
+          Why LoopDay
+        </div>
+        <h2 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-brand-navy tracking-tight mb-3">
+          Less copying. More peace of mind.
+        </h2>
+        <p class="text-base sm:text-lg text-brand-navy-muted">
+          LoopDay quietly turns messy school emails into a clean Google Calendar—no spreadsheets, no manual entry.
+        </p>
+      </div>
+
+      <!-- Simplified 3-Card Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Card 1: Reads Course Emails -->
+        <div class="p-7 rounded-3xl bg-brand-warm/50 border border-slate-200/80 shadow-soft hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between">
+          <div>
+            <span class="p-3 rounded-2xl bg-brand-coral-light text-brand-coral inline-flex mb-5">
+              <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </span>
+            <h3 class="text-xl font-bold text-brand-navy mb-2.5">
+              Reads Messy Course Emails
+            </h3>
+            <p class="text-brand-navy-muted text-sm leading-relaxed mb-6">
+              Canvas alerts, Moodle notices, or late-night emails from professors—LoopDay spots the course name, due date, and room details automatically, even for phrases like <em>"next Friday before midnight"</em>.
+            </p>
+          </div>
+          <div class="pt-4 border-t border-slate-200/70 flex items-center gap-2 text-xs font-semibold text-brand-coral">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Zero manual typing</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Smart Calendar Sync -->
+        <div class="p-7 rounded-3xl bg-brand-warm/50 border border-slate-200/80 shadow-soft hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between">
+          <div>
+            <span class="p-3 rounded-2xl bg-blue-50 text-blue-600 inline-flex mb-5">
+              <i data-lucide="calendar-check" class="w-6 h-6"></i>
+            </span>
+            <h3 class="text-xl font-bold text-brand-navy mb-2.5">
+              Smart Google Calendar Sync
+            </h3>
+            <p class="text-brand-navy-muted text-sm leading-relaxed mb-6">
+              Color-codes assignments and class updates in your calendar. If a professor moves a class or extends a deadline, LoopDay updates the existing event instead of creating duplicates.
+            </p>
+          </div>
+          <div class="pt-4 border-t border-slate-200/70 flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-blue-600 flex items-center gap-1.5">
+              <i data-lucide="clock-4" class="w-4 h-4"></i> Auto Study Time-Blocking
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-semibold text-[10px]">Coming Soon</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Private by Design -->
+        <div class="p-7 rounded-3xl bg-brand-warm/50 border border-slate-200/80 shadow-soft hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between">
+          <div>
+            <span class="p-3 rounded-2xl bg-emerald-50 text-emerald-600 inline-flex mb-5">
+              <i data-lucide="lock" class="w-6 h-6"></i>
+            </span>
+            <h3 class="text-xl font-bold text-brand-navy mb-2.5">
+              Private by Design
+            </h3>
+            <p class="text-brand-navy-muted text-sm leading-relaxed mb-6">
+              LoopDay runs directly inside your own Google account. Your emails, calendar events, and personal settings are never sent to or stored on any outside server.
+            </p>
+          </div>
+          <div class="pt-4 border-t border-slate-200/70 flex items-center gap-2 text-xs font-semibold text-emerald-600">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>No tracking, no third-party servers</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 5. HOW LOOPDAY WORKS (INTERACTIVE 3-STEP FLOW) -->
+  <!-- ========================================================================= -->
+  <section id="how-it-works" class="py-14 md:py-20 bg-brand-warm border-y border-slate-200/70 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Section Title -->
+      <div class="text-center max-w-3xl mx-auto mb-10 md:mb-12">
+        <span class="text-xs uppercase font-bold tracking-widest text-brand-coral block mb-2">Simplicity First</span>
+        <h2 class="text-3xl sm:text-5xl font-extrabold text-brand-navy tracking-tight mb-4">
+          Up and running in less than 3 minutes.
+        </h2>
+        <p class="text-base sm:text-lg text-brand-navy-muted">
+          No complex software to install. Set it up directly in Google Workspace.
+        </p>
+        <div id="howAutoStatus" class="mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
+          <span class="w-2 h-2 rounded-full bg-brand-coral animate-pulse"></span>
+          <span>Auto-cycling steps • Click any step to inspect</span>
+        </div>
+      </div>
+
+      <!-- Step Navigation Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-10 sm:mb-12">
+        
+        <!-- Step 1 Trigger -->
+        <button type="button" onclick="handleStepClick(1)" id="stepBtn1" class="text-left p-6 rounded-3xl border-2 border-brand-coral bg-brand-coral-light/30 transition-all duration-200 relative group overflow-hidden cursor-pointer">
+          <div class="flex items-center justify-between mb-4">
+            <span class="step-num w-8 h-8 rounded-full bg-brand-coral text-white font-bold text-sm flex items-center justify-center shadow-sm">1</span>
+            <span class="text-xs font-mono font-medium text-brand-coral">Step 01</span>
+          </div>
+          <h3 class="text-lg font-bold text-brand-navy mb-2">Connect Google Account</h3>
+          <p class="text-xs text-brand-navy-muted leading-relaxed">
+            Copy the script or install the Workspace Add-on. Paste your free Google AI Studio key.
+          </p>
+          <div class="step-progress-track absolute bottom-0 left-0 right-0 h-1 bg-brand-coral/15">
+            <div id="stepProgress1" class="h-full bg-brand-coral w-0"></div>
+          </div>
+        </button>
+
+        <!-- Step 2 Trigger -->
+        <button type="button" onclick="handleStepClick(2)" id="stepBtn2" class="text-left p-6 rounded-3xl border-2 border-slate-200 bg-white hover:border-slate-300 transition-all duration-200 relative group overflow-hidden cursor-pointer">
+          <div class="flex items-center justify-between mb-4">
+            <span class="step-num w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center">2</span>
+            <span class="text-xs font-mono font-medium text-slate-400">Step 02</span>
+          </div>
+          <h3 class="text-lg font-bold text-brand-navy mb-2">Set Sender Filters</h3>
+          <p class="text-xs text-brand-navy-muted leading-relaxed">
+            Specify the email addresses or domains you want LoopDay to monitor (Canvas, LMS, professors).
+          </p>
+          <div class="step-progress-track absolute bottom-0 left-0 right-0 h-1 bg-transparent">
+            <div id="stepProgress2" class="h-full bg-brand-coral w-0"></div>
+          </div>
+        </button>
+
+        <!-- Step 3 Trigger -->
+        <button type="button" onclick="handleStepClick(3)" id="stepBtn3" class="text-left p-6 rounded-3xl border-2 border-slate-200 bg-white hover:border-slate-300 transition-all duration-200 relative group overflow-hidden cursor-pointer">
+          <div class="flex items-center justify-between mb-4">
+            <span class="step-num w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center">3</span>
+            <span class="text-xs font-mono font-medium text-slate-400">Step 03</span>
+          </div>
+          <h3 class="text-lg font-bold text-brand-navy mb-2">Autopilot Syncing</h3>
+          <p class="text-xs text-brand-navy-muted leading-relaxed">
+            Sit back as deadlines and class schedule updates synchronize directly to your calendar.
+          </p>
+          <div class="step-progress-track absolute bottom-0 left-0 right-0 h-1 bg-transparent">
+            <div id="stepProgress3" class="h-full bg-brand-coral w-0"></div>
+          </div>
+        </button>
+
+      </div>
+
+      <!-- Step Details Dynamic Showcase Box (Friendly Visual Preview, No Code) -->
+      <div class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-10 shadow-sm">
+        <div id="stepContent" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <span id="stepDetailBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-coral-light text-brand-coral text-xs font-bold uppercase tracking-wider"></span>
+            <h3 id="stepDetailTitle" class="text-2xl sm:text-3xl font-extrabold text-brand-navy tracking-tight"></h3>
+            <p id="stepDetailDesc" class="text-brand-navy-muted text-sm sm:text-base leading-relaxed"></p>
+            <ul id="stepDetailBullets" class="space-y-2.5 pt-1"></ul>
+          </div>
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl bg-brand-warm border border-slate-200/80 p-5 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-200/70 pb-3">
+                <span id="stepPreviewHeader" class="text-xs font-bold text-brand-navy"></span>
+                <span id="stepPreviewStatus" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700"></span>
+              </div>
+              <div id="stepPreviewItems" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 6. INTERACTIVE PLAYGROUND / SIMULATOR -->
+  <!-- ========================================================================= -->
+  <section id="live-demo" class="py-14 md:py-20 bg-white relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="text-center max-w-3xl mx-auto mb-10 md:mb-12">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-coral-light text-brand-coral text-xs font-bold uppercase tracking-wider mb-3">
+          Try It Yourself
+        </div>
+        <h2 class="text-3xl sm:text-5xl font-extrabold text-brand-navy tracking-tight mb-4">
+          See LoopDay in action right now.
+        </h2>
+        <p class="text-base sm:text-lg text-brand-navy-muted">
+          Click a sample school email below—or paste your own—to watch LoopDay turn it into a calendar event.
+        </p>
+      </div>
+
+      <!-- Simulator Card -->
+      <div class="max-w-4xl mx-auto rounded-3xl bg-white border border-slate-200 shadow-mockup overflow-hidden">
+        
+        <!-- Header -->
+        <div class="relative px-4 sm:px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-brand-coral animate-pulse"></span>
+            <span class="text-xs font-bold text-brand-navy uppercase tracking-wider">Live Email Preview</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-500">Try a sample:</span>
+            <button type="button" id="sampleBtn1" onclick="loadSample(1, true)" class="px-2.5 py-1 text-xs rounded-lg bg-brand-coral text-white border border-brand-coral font-semibold transition-all cursor-pointer">Math Homework</button>
+            <button type="button" id="sampleBtn2" onclick="loadSample(2, true)" class="px-2.5 py-1 text-xs rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-brand-coral hover:text-brand-coral font-medium transition-all cursor-pointer">Essay Draft</button>
+            <button type="button" id="sampleBtn3" onclick="loadSample(3, true)" class="px-2.5 py-1 text-xs rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-brand-coral hover:text-brand-coral font-medium transition-all cursor-pointer">Room Change</button>
+          </div>
+          <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-coral/15">
+            <div id="simProgressBar" class="h-full bg-brand-coral w-0"></div>
+          </div>
+        </div>
+
+        <!-- Simulator Body -->
+        <div class="p-5 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+          
+          <!-- Left: Input Email Content -->
+          <div>
+            <label for="sampleEmailInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+              School Email
+            </label>
+            <textarea id="sampleEmailInput" rows="6" onfocus="pauseSimAuto()" oninput="pauseSimAuto()"
+                      class="w-full text-xs sm:text-sm p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-coral focus:border-brand-coral leading-relaxed text-slate-800"
+                      placeholder="Paste a class announcement or assignment email here...">Subject: AMA1702 WeeklyExercise8 Due Date Announcement
+Hi Class, Weekly Exercise 8 is now published on LMS. Please make sure to complete all proofs and upload by Sunday, 31 Oct at 23:59.</textarea>
+            
+            <button type="button" id="runSimulateBtn" onclick="pauseSimAuto(); runSimulation()" class="mt-4 w-full py-3.5 rounded-2xl bg-brand-coral hover:bg-brand-coral-hover text-white font-bold text-sm shadow-md hover:shadow-coral-glow transition-all duration-200 flex items-center justify-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span id="runSimulateLabel">Convert to Calendar Event</span>
+            </button>
+          </div>
+
+          <!-- Right: Real-time Scheduled Event Result -->
+          <div class="flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Your Google Calendar Event</span>
+                <span class="text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i> <span id="simConfidenceText">Auto-detected</span>
+                </span>
+              </div>
+
+              <!-- Output Display Box -->
+              <div id="simResultBox" class="p-5 rounded-2xl bg-brand-coral-light/40 border border-brand-coral/30 space-y-3 transition-all duration-300">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="simTag" class="px-2.5 py-0.5 rounded-md bg-brand-coral text-white text-[11px] font-bold">COURSEWORK</span>
+                  <span id="simStatus" class="text-xs text-brand-coral font-semibold">Added to Calendar</span>
+                </div>
+                <div>
+                  <h4 id="simTitle" class="text-base font-bold text-brand-navy">AMA1702: WeeklyExercise8</h4>
+                  <p class="text-xs text-slate-600 mt-1 flex items-center gap-1.5 font-medium">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-brand-coral shrink-0"></i>
+                    <span id="simDueText">Due: 31 Oct 2026, 23:59</span>
+                  </p>
+                </div>
+                <div class="p-2.5 bg-white rounded-xl border border-brand-coral/20 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
+                  <span class="flex items-center gap-1.5 font-medium">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                    <span id="simFocusText">Synced automatically (Time-blocking coming soon)</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer note inside simulator -->
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <span class="flex items-center gap-1"><i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-500"></i> No duplicate events</span>
+              <span>Syncs with Google Calendar</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 5. OPEN SOURCE & COMMUNITY (CLEAN SINGLE BANNER) -->
+  <!-- ========================================================================= -->
+  <section id="open-source" class="py-14 md:py-20 bg-slate-900 text-white relative overflow-hidden">
+    <div class="absolute -top-40 right-0 w-[500px] h-[500px] bg-brand-coral/20 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-coral/20 border border-brand-coral/30 text-brand-coral text-xs font-bold uppercase tracking-wider mb-4">
+        <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+        Free &amp; Open Source
+      </div>
+      <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4 leading-tight">
+        Transparent, auditable, and free forever.
+      </h2>
+      <p class="text-slate-300 text-base sm:text-lg leading-relaxed mb-8 max-w-2xl mx-auto">
+        Built by a student to end missed deadlines. LoopDay is 100% free with no subscriptions—and anyone can check how it works on GitHub.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <a href="https://github.com/matthewchongg/loopday#setup--installation-guide" target="_blank" rel="noopener noreferrer" 
+           class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-brand-coral hover:bg-brand-coral-hover text-white font-bold text-sm shadow-md hover:shadow-coral-glow transition-all duration-200">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>Step-by-Step Setup Guide</span>
+        </a>
+        <a href="https://github.com/matthewchongg/loopday" target="_blank" rel="noopener noreferrer"
+           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm border border-slate-700 transition-all duration-200">
+          <i data-lucide="github" class="w-4 h-4 text-slate-300"></i>
+          <span>View on GitHub</span>
+          <i data-lucide="external-link" class="w-3.5 h-3.5 opacity-70"></i>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 8. FREQUENTLY ASKED QUESTIONS (FAQ ACCORDION) -->
+  <!-- ========================================================================= -->
+  <section id="faq" class="py-14 md:py-20 bg-brand-warm border-b border-slate-200/70">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="text-center mb-10 md:mb-12">
+        <span class="text-xs uppercase font-bold tracking-widest text-brand-coral block mb-2">Got Questions?</span>
+        <h2 class="text-3xl sm:text-5xl font-extrabold text-brand-navy tracking-tight mb-4">
+          Frequently Asked Questions
+        </h2>
+        <p class="text-base sm:text-lg text-brand-navy-muted">
+          Clear answers regarding privacy, setup, and Google Workspace integration.
+        </p>
+      </div>
+
+      <!-- FAQ Accordion List (5 concise, plain-English answers) -->
+      <div class="space-y-3">
+        
+        <!-- FAQ Item 1 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden transition-all duration-200">
+          <button type="button" onclick="toggleFaq(1)" class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-3 focus:outline-none">
+            <span class="text-base sm:text-lg font-bold text-brand-navy">Is my email and calendar data kept private?</span>
+            <i data-lucide="chevron-down" id="faqIcon1" class="w-5 h-5 text-brand-coral shrink-0 transition-transform duration-200"></i>
+          </button>
+          <div id="faqAnswer1" class="hidden px-5 sm:px-6 pb-5 sm:pb-6 text-sm text-brand-navy-muted leading-relaxed border-t border-slate-100 pt-4">
+            Yes. LoopDay runs entirely inside your own Google account—your emails and calendar events are never sent to any external server or database. It only reads unread emails from the school senders you choose. See our <a href="./PRIVACY_POLICY.html" class="text-brand-coral underline font-semibold">Privacy Policy</a> and <a href="./TERMS_OF_SERVICE.html" class="text-brand-coral underline font-semibold">Terms of Service</a>.
+          </div>
+        </div>
+
+        <!-- FAQ Item 2 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden transition-all duration-200">
+          <button type="button" onclick="toggleFaq(2)" class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-3 focus:outline-none">
+            <span class="text-base sm:text-lg font-bold text-brand-navy">Is LoopDay really free? Do I need a credit card?</span>
+            <i data-lucide="chevron-down" id="faqIcon2" class="w-5 h-5 text-brand-coral shrink-0 transition-transform duration-200"></i>
+          </button>
+          <div id="faqAnswer2" class="hidden px-5 sm:px-6 pb-5 sm:pb-6 text-sm text-brand-navy-muted leading-relaxed border-t border-slate-100 pt-4">
+            100% free with no credit card needed. During setup, you grab a free personal Google Gemini key from <a href="https://aistudio.google.com" target="_blank" rel="noopener noreferrer" class="text-brand-coral underline font-semibold">Google AI Studio</a> in about 30 seconds, which covers normal student use at $0.
+          </div>
+        </div>
+
+        <!-- FAQ Item 3 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden transition-all duration-200">
+          <button type="button" onclick="toggleFaq(3)" class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-3 focus:outline-none">
+            <span class="text-base sm:text-lg font-bold text-brand-navy">What if a professor moves a class or extends a deadline?</span>
+            <i data-lucide="chevron-down" id="faqIcon3" class="w-5 h-5 text-brand-coral shrink-0 transition-transform duration-200"></i>
+          </button>
+          <div id="faqAnswer3" class="hidden px-5 sm:px-6 pb-5 sm:pb-6 text-sm text-brand-navy-muted leading-relaxed border-t border-slate-100 pt-4">
+            LoopDay checks your calendar before adding anything. If a professor sends an update or extension for an existing assignment or class, it updates the event in place instead of cluttering your calendar with duplicates.
+          </div>
+        </div>
+
+        <!-- FAQ Item 4: Marketplace Verification & Store Install -->
+        <div class="rounded-2xl border border-amber-200/80 bg-amber-50/40 overflow-hidden transition-all duration-200">
+          <button type="button" onclick="toggleFaq(4)" class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-3 focus:outline-none">
+            <span class="text-base sm:text-lg font-bold text-brand-navy flex flex-wrap items-center gap-2">
+              <span>Can I install LoopDay from the Google Workspace Marketplace?</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold border border-amber-200 whitespace-nowrap">Coming Soon</span>
+            </span>
+            <i data-lucide="chevron-down" id="faqIcon4" class="w-5 h-5 text-brand-coral shrink-0 transition-transform duration-200"></i>
+          </button>
+          <div id="faqAnswer4" class="hidden px-5 sm:px-6 pb-5 sm:pb-6 text-sm text-brand-navy-muted leading-relaxed border-t border-amber-200/60 pt-4">
+            LoopDay is currently awaiting Google's verification for the official Marketplace store. Once approved, you'll be able to install it in one click! Right now, you can already use it for free by following our 3-minute step-by-step guide on GitHub.
+          </div>
+        </div>
+
+        <!-- FAQ Item 5: Time-Blocking Future Update -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden transition-all duration-200">
+          <button type="button" onclick="toggleFaq(5)" class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-3 focus:outline-none">
+            <span class="text-base sm:text-lg font-bold text-brand-navy flex flex-wrap items-center gap-2">
+              <span>Does LoopDay automatically block out study sessions?</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 whitespace-nowrap">Future Update</span>
+            </span>
+            <i data-lucide="chevron-down" id="faqIcon5" class="w-5 h-5 text-brand-coral shrink-0 transition-transform duration-200"></i>
+          </button>
+          <div id="faqAnswer5" class="hidden px-5 sm:px-6 pb-5 sm:pb-6 text-sm text-brand-navy-muted leading-relaxed border-t border-slate-100 pt-4">
+            Not yet—automatic study time-blocking is planned for an upcoming update! Today, LoopDay focuses on keeping all your assignment deadlines and class updates synced to Google Calendar with zero duplicates.
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 7. FOOTER -->
+  <!-- ========================================================================= -->
+  <footer class="bg-white border-t border-slate-200/80 py-10 text-sm text-brand-navy-muted">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-slate-100">
+        
+        <!-- Footer Brand -->
+        <div class="flex items-center gap-3">
+          <img src="./assets/loopday-icon.jpg" class="w-8 h-8 rounded-xl" alt="LoopDay Icon">
+          <span class="text-xl font-extrabold tracking-tight">
+            <span class="text-brand-navy">Loop</span><span class="text-brand-coral">day</span>
+          </span>
+          <span class="text-xs text-slate-400 font-normal">| Your schedule, on autopilot.</span>
+        </div>
+
+        <!-- Footer Links -->
+        <div class="flex flex-wrap items-center gap-6 text-xs sm:text-sm font-medium">
+          <a href="#features" class="hover:text-brand-coral transition-colors">Features</a>
+          <a href="#how-it-works" class="hover:text-brand-coral transition-colors">How It Works</a>
+          <a href="#live-demo" class="hover:text-brand-coral transition-colors">Live Simulator</a>
+          <a href="./PRIVACY_POLICY.html" class="hover:text-brand-coral transition-colors">Privacy Policy</a>
+          <a href="./TERMS_OF_SERVICE.html" class="hover:text-brand-coral transition-colors">Terms of Service</a>
+          <a href="https://github.com/matthewchongg/loopday" target="_blank" rel="noopener noreferrer" class="hover:text-brand-coral transition-colors flex items-center gap-1">
+            <i data-lucide="github" class="w-4 h-4"></i> GitHub
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Copyright and Creator Credits -->
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div>
+          &copy; <span id="currentYear">2026</span> LoopDay Project. Released under the MIT License.
+        </div>
+        <div class="flex items-center gap-1">
+          <span>Created with care by</span>
+          <a href="https://github.com/matthewchongg" target="_blank" rel="noopener noreferrer" class="text-brand-coral font-semibold hover:underline">@matthewchongg</a>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT LOGIC & INTERACTIVITY -->
+  <!-- ========================================================================= -->
+  <script>
+    let currentHowStep = 1;
+    let howTimerId = null;
+    let howAutoPaused = false;
+
+    let currentSampleId = 1;
+    let simTimerId = null;
+    let simAutoPaused = false;
+
+    // Initialize Lucide Icons & Auto-Cycling Demos
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      document.getElementById('currentYear').textContent = new Date().getFullYear();
+      setHowStep(1, true);
+      startHowAutoCycle();
+      updateSampleButtons(1);
+      startSimAutoCycle();
+    });
+
+    // Pause background timers when tab is hidden
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        clearInterval(howTimerId);
+        clearInterval(simTimerId);
+      } else {
+        if (!howAutoPaused) startHowAutoCycle();
+        if (!simAutoPaused) startSimAutoCycle();
+      }
+    });
+
+    // Responsive Dropdown Navigation Toggle
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const menuIconOpen = document.getElementById('menuIconOpen');
+    const menuIconClose = document.getElementById('menuIconClose');
+
+    function setMobileMenuOpen(open) {
+      mobileMenu.classList.toggle('hidden', !open);
+      mobileMenuBtn.setAttribute('aria-expanded', String(open));
+      if (menuIconOpen && menuIconClose) {
+        menuIconOpen.classList.toggle('hidden', open);
+        menuIconClose.classList.toggle('hidden', !open);
+      }
+    }
+
+    mobileMenuBtn.addEventListener('click', () => {
+      const isCurrentlyOpen = !mobileMenu.classList.contains('hidden');
+      setMobileMenuOpen(!isCurrentlyOpen);
+    });
+
+    document.querySelectorAll('.mobile-nav-link').forEach(link => {
+      link.addEventListener('click', () => setMobileMenuOpen(false));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    });
+
+    // Hero Mockup Tab Switcher
+    function switchHeroTab(tab) {
+      const workflowView = document.getElementById('heroWorkflowView');
+      const sidebarView = document.getElementById('heroSidebarView');
+      const btnWorkflow = document.getElementById('heroTabWorkflow');
+      const btnSidebar = document.getElementById('heroTabSidebar');
+
+      if (tab === 'workflow') {
+        workflowView.classList.remove('hidden');
+        sidebarView.classList.add('hidden');
+        btnWorkflow.className = "px-3 py-1.5 rounded-lg bg-white shadow-sm text-brand-navy transition-all font-semibold";
+        btnSidebar.className = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-brand-navy transition-all flex items-center gap-1.5 font-medium";
+      } else {
+        workflowView.classList.add('hidden');
+        sidebarView.classList.remove('hidden');
+        btnSidebar.className = "px-3 py-1.5 rounded-lg bg-slate-900 shadow-sm text-white transition-all flex items-center gap-1.5 font-semibold";
+        btnWorkflow.className = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-brand-navy transition-all font-medium";
+      }
+      lucide.createIcons();
+    }
+
+    // "How It Works" Step Content (Plain-English, Non-Technical)
+    const stepData = {
+      1: {
+        title: "Connect your Google account in 30 seconds",
+        badge: "Step 1 of 3",
+        description: "Open the LoopDay sidebar inside Gmail or Google Calendar and paste your free Google AI key from Google AI Studio. Everything stays saved privately inside your own Google account.",
+        bullets: [
+          "Get a free Google AI key in 2 clicks—no credit card needed",
+          "Works directly inside your existing Gmail & Google Calendar",
+          "One-time setup that takes less than 3 minutes"
+        ],
+        previewHeader: "LoopDay Quick Setup",
+        previewStatus: "Free Tier Ready",
+        previewItems: [
+          { label: "Google Account", value: "Connected ✓" },
+          { label: "Free Gemini AI Key", value: "Saved privately ✓" },
+          { label: "External Servers", value: "None (100% private)" }
+        ]
+      },
+      2: {
+        title: "Choose which school emails to watch",
+        badge: "Step 2 of 3",
+        description: "Tell LoopDay which senders matter—like Canvas, Moodle, Blackboard, or your professors. LoopDay completely ignores your personal emails, promos, and newsletters.",
+        bullets: [
+          "Add as many school or professor email addresses as you want",
+          "Personal emails and newsletters are never touched",
+          "Edit your sender list anytime from the sidebar"
+        ],
+        previewHeader: "Watched Senders",
+        previewStatus: "3 Active",
+        previewItems: [
+          { label: "Canvas / LMS Alerts", value: "notifications@canvas.edu" },
+          { label: "Course Updates", value: "coursework@university.edu" },
+          { label: "Personal Inbox", value: "Ignored automatically" }
+        ]
+      },
+      3: {
+        title: "Sit back while your calendar updates itself",
+        badge: "Step 3 of 3",
+        description: "Every hour, LoopDay checks for new school announcements, adds deadlines to Google Calendar, and updates rescheduled classes automatically—with zero duplicates.",
+        bullets: [
+          "Runs quietly in the background every hour",
+          "Updates existing events if a class time or deadline changes",
+          "Pause or resume syncing anytime with one toggle"
+        ],
+        previewHeader: "Auto-Sync Status",
+        previewStatus: "Active",
+        previewItems: [
+          { label: "AMA1702: WeeklyExercise8", value: "Due 31 Oct • Added" },
+          { label: "LEI1102: Room 402 Update", value: "27 Oct • Updated" },
+          { label: "Auto Study Time-Blocking", value: "Coming soon" }
+        ]
+      }
+    };
+
+    function handleStepClick(stepNumber) {
+      howAutoPaused = true;
+      clearInterval(howTimerId);
+      const status = document.getElementById('howAutoStatus');
+      if (status) {
+        status.textContent = "Step " + stepNumber + " selected • Click any step to switch";
+      }
+      setHowStep(stepNumber, false);
+    }
+
+    function startHowAutoCycle() {
+      clearInterval(howTimerId);
+      if (howAutoPaused) return;
+      howTimerId = setInterval(() => {
+        const nextStep = (currentHowStep % 3) + 1;
+        setHowStep(nextStep, true);
+      }, 5500);
+    }
+
+    function setHowStep(stepNumber, animateBar) {
+      currentHowStep = stepNumber;
+      [1, 2, 3].forEach(n => {
+        const btn = document.getElementById(`stepBtn${n}`);
+        const num = btn.querySelector('.step-num');
+        const bar = document.getElementById(`stepProgress${n}`);
+        const track = btn.querySelector('.step-progress-track');
+
+        bar.classList.remove('animate-step-progress');
+        bar.style.width = '0%';
+
+        if (n === stepNumber) {
+          btn.className = "text-left p-6 rounded-3xl border-2 border-brand-coral bg-brand-coral-light/30 transition-all duration-200 relative group overflow-hidden cursor-pointer shadow-sm";
+          num.className = "step-num w-8 h-8 rounded-full bg-brand-coral text-white font-bold text-sm flex items-center justify-center shadow-sm";
+          track.className = "step-progress-track absolute bottom-0 left-0 right-0 h-1 bg-brand-coral/15";
+          if (animateBar && !howAutoPaused) {
+            void bar.offsetWidth;
+            bar.classList.add('animate-step-progress');
+          } else {
+            bar.style.width = '100%';
+          }
+        } else {
+          btn.className = "text-left p-6 rounded-3xl border-2 border-slate-200 bg-white hover:border-slate-300 transition-all duration-200 relative group overflow-hidden cursor-pointer";
+          num.className = "step-num w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center";
+          track.className = "step-progress-track absolute bottom-0 left-0 right-0 h-1 bg-transparent";
+        }
+      });
+
+      const data = stepData[stepNumber];
+      document.getElementById('stepDetailBadge').textContent = data.badge;
+      document.getElementById('stepDetailTitle').textContent = data.title;
+      document.getElementById('stepDetailDesc').textContent = data.description;
+      document.getElementById('stepPreviewHeader').textContent = data.previewHeader;
+      document.getElementById('stepPreviewStatus').textContent = data.previewStatus;
+
+      const previewItemsEl = document.getElementById('stepPreviewItems');
+      previewItemsEl.textContent = '';
+      data.previewItems.forEach(item => {
+        const row = document.createElement('div');
+        row.className = "flex items-center justify-between gap-3 p-3 rounded-xl bg-white border border-slate-200/70 text-xs";
+        const left = document.createElement('span');
+        left.className = "font-semibold text-brand-navy";
+        left.textContent = item.label;
+        const right = document.createElement('span');
+        right.className = "text-slate-500 font-medium text-right";
+        right.textContent = item.value;
+        row.appendChild(left);
+        row.appendChild(right);
+        previewItemsEl.appendChild(row);
+      });
+
+      const bulletsEl = document.getElementById('stepDetailBullets');
+      bulletsEl.textContent = '';
+      data.bullets.forEach(b => {
+        const li = document.createElement('li');
+        li.className = "flex items-start gap-2.5 text-xs sm:text-sm text-brand-navy font-medium";
+        const icon = document.createElement('i');
+        icon.setAttribute('data-lucide', 'check-circle-2');
+        icon.className = "w-4 h-4 text-emerald-500 mt-0.5 shrink-0";
+        const span = document.createElement('span');
+        span.textContent = b;
+        li.appendChild(icon);
+        li.appendChild(span);
+        bulletsEl.appendChild(li);
+      });
+
+      lucide.createIcons();
+    }
+
+    // Interactive Simulator Samples
+    const samples = {
+      1: {
+        text: `Subject: AMA1702 WeeklyExercise8 Due Date Announcement\nHi Class, Weekly Exercise 8 is now published on LMS. Please make sure to complete all proofs and upload by Sunday, 31 Oct at 23:59.`,
+        tag: "COURSEWORK",
+        title: "AMA1702: WeeklyExercise8",
+        due: "Due: 31 Oct 2026, 23:59",
+        focus: "Synced automatically (Time-blocking coming soon)",
+        confidence: "Auto-detected"
+      },
+      2: {
+        text: `Subject: LEI1102 Assessment 3 Initial Draft Submission\nDear Students, the first draft for Assessment 3 Version 1 (Initial essay draft) must be submitted to the portal before 26 Oct 2026, 23:59.`,
+        tag: "ASSESSMENT",
+        title: "LEI1102: Assessment 3 Essay Draft",
+        due: "Due: 26 Oct 2026, 23:59",
+        focus: "Synced automatically (Time-blocking coming soon)",
+        confidence: "Auto-detected"
+      },
+      3: {
+        text: `Subject: LEI1102 Class Rescheduled Alert\nReminder: Tomorrow's lecture has been rescheduled. We will meet on 27 Oct 2026 from 08:30 to 10:20 in Room 402 instead of our regular hall.`,
+        tag: "CLASS UPDATE",
+        title: "LEI1102: Class Reminder (Room 402)",
+        due: "Time: 27 Oct 2026, 08:30 - 10:20",
+        focus: "Updated existing event • No duplicates",
+        confidence: "Auto-detected"
+      }
+    };
+
+    function updateSampleButtons(activeId) {
+      [1, 2, 3].forEach(id => {
+        const btn = document.getElementById(`sampleBtn${id}`);
+        if (!btn) return;
+        if (id === activeId) {
+          btn.className = "px-2.5 py-1 text-xs rounded-lg bg-brand-coral text-white border border-brand-coral font-semibold transition-all cursor-pointer shadow-sm";
+        } else {
+          btn.className = "px-2.5 py-1 text-xs rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-brand-coral hover:text-brand-coral font-medium transition-all cursor-pointer";
+        }
+      });
+    }
+
+    function restartSimProgressBar() {
+      const bar = document.getElementById('simProgressBar');
+      if (!bar) return;
+      bar.classList.remove('animate-sim-progress');
+      bar.style.width = '0%';
+      if (!simAutoPaused) {
+        void bar.offsetWidth;
+        bar.classList.add('animate-sim-progress');
+      }
+    }
+
+    function pauseSimAuto() {
+      if (simAutoPaused) return;
+      simAutoPaused = true;
+      clearInterval(simTimerId);
+      const bar = document.getElementById('simProgressBar');
+      if (bar) {
+        bar.classList.remove('animate-sim-progress');
+        bar.style.width = '0%';
+      }
+    }
+
+    function startSimAutoCycle() {
+      clearInterval(simTimerId);
+      if (simAutoPaused) return;
+      restartSimProgressBar();
+      simTimerId = setInterval(() => {
+        const nextId = (currentSampleId % 3) + 1;
+        loadSample(nextId, false);
+        restartSimProgressBar();
+      }, 6000);
+    }
+
+    function loadSample(id, fromUser) {
+      if (fromUser) pauseSimAuto();
+      currentSampleId = id;
+      updateSampleButtons(id);
+      const s = samples[id];
+      document.getElementById('sampleEmailInput').value = s.text;
+      runSimulation(s);
+    }
+
+    function runSimulation(customSample = null) {
+      const label = document.getElementById('runSimulateLabel');
+      const box = document.getElementById('simResultBox');
+      
+      if (label) label.textContent = 'Reading email...';
+      box.style.opacity = '0.5';
+
+      setTimeout(() => {
+        let activeData = customSample;
+        if (!activeData) {
+          const val = document.getElementById('sampleEmailInput').value;
+          if (val.includes('LEI1102') && val.includes('Rescheduled')) {
+            activeData = samples[3];
+          } else if (val.includes('LEI1102')) {
+            activeData = samples[2];
+          } else {
+            activeData = samples[1];
+          }
+        }
+
+        document.getElementById('simTag').textContent = activeData.tag;
+        document.getElementById('simTitle').textContent = activeData.title;
+        document.getElementById('simDueText').textContent = activeData.due;
+        document.getElementById('simFocusText').textContent = activeData.focus;
+        document.getElementById('simConfidenceText').textContent = activeData.confidence;
+
+        box.style.opacity = '1';
+        if (label) label.textContent = 'Convert to Calendar Event';
+      }, 400);
+    }
+
+    // FAQ Accordion Toggle
+    function toggleFaq(id) {
+      const answer = document.getElementById(`faqAnswer${id}`);
+      const icon = document.getElementById(`faqIcon${id}`);
+      const isHidden = answer.classList.contains('hidden');
+
+      for (let i = 1; i <= 5; i++) {
+        const a = document.getElementById(`faqAnswer${i}`);
+        const ic = document.getElementById(`faqIcon${i}`);
+        if (a) a.classList.add('hidden');
+        if (ic) ic.style.transform = 'rotate(0deg)';
+      }
+
+      if (isHidden) {
+        answer.classList.remove('hidden');
+        icon.style.transform = 'rotate(180deg)';
+      }
+    }
+
+    // Copy Git Clone Command
+    function copyCloneCmd(button) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText('git clone https://github.com/matthewchongg/loopday.git');
+      }
+      const origTitle = button.getAttribute('title') || 'Copy Command';
+      button.setAttribute('title', 'Copied!');
+      button.classList.add('text-emerald-400');
+      setTimeout(() => {
+        button.setAttribute('title', origTitle);
+        button.classList.remove('text-emerald-400');
+      }, 2000);
+    }
+  </script>
+</body>
+</html>

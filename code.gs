@@ -67,7 +67,7 @@ function buildStep1Card() {
 
   const actionSection = CardService.newCardSection();
   const nextButton = CardService.newTextButton()
-    .setText('Next: Email Filters ➡️')
+    .setText('Next: Email Filters ??')
     .setOnClickAction(CardService.newAction().setFunctionName('handleStep1Next'));
 
   actionSection.addWidget(nextButton);
@@ -127,11 +127,11 @@ function buildStep2Card() {
 
   const actionSection = CardService.newCardSection();
   const backButton = CardService.newTextButton()
-    .setText('⬅️ Back')
+    .setText('?? Back')
     .setOnClickAction(CardService.newAction().setFunctionName('navigateBack'));
 
   const nextButton = CardService.newTextButton()
-    .setText('Next: Target Calendar ➡️')
+    .setText('Next: Target Calendar ??')
     .setOnClickAction(CardService.newAction().setFunctionName('handleStep2Next'));
 
   actionSection.addWidget(backButton);
@@ -193,11 +193,11 @@ function buildStep3Card() {
 
   const actionSection = CardService.newCardSection();
   const backButton = CardService.newTextButton()
-    .setText('⬅️ Back')
+    .setText('?? Back')
     .setOnClickAction(CardService.newAction().setFunctionName('navigateBack'));
 
   const finishButton = CardService.newTextButton()
-    .setText('🚀 Complete Setup')
+    .setText('?? Complete Setup')
     .setOnClickAction(CardService.newAction().setFunctionName('handleStep3Finish'));
 
   actionSection.addWidget(backButton);
@@ -233,9 +233,9 @@ function buildDashboardCard() {
   
   const userProperties = PropertiesService.getUserProperties();
   const serviceStatus = userProperties.getProperty('SERVICE_STATUS');  
-  let status = "🟢 Service Active"
+  let status = "?? Service Active"
   if (serviceStatus === 'PAUSED') {
-    status = "🔴 Service Paused"
+    status = "?? Service Paused"
   }
 
   card.setHeader(
@@ -298,11 +298,11 @@ function buildDashboardCard() {
   const controlSection = CardService.newCardSection();
 
   const syncNowButton = CardService.newTextButton()
-    .setText('🔄 Sync Unread Emails Now')
+    .setText('?? Sync Unread Emails Now')
     .setOnClickAction(CardService.newAction().setFunctionName('handleManualSync'));
 
   const settingsButton = CardService.newTextButton()
-    .setText('⚙️ Settings & Configuration')
+    .setText('?? Settings & Configuration')
     .setOnClickAction(CardService.newAction().setFunctionName('navigateToSettings'));
 
   controlSection.addWidget(syncNowButton);
@@ -371,7 +371,7 @@ function buildSettingsCard() {
 
   const statusWidget = CardService.newDecoratedText()
     .setTopLabel("Auto-Sync Status")
-    .setText(isEnabled ? "🟢 Service Active (1h Auto-Sync)" : "🔴 Service Paused (Snoozed)")
+    .setText(isEnabled ? "?? Service Active (1h Auto-Sync)" : "?? Service Paused (Snoozed)")
     .setSwitchControl(statusSwitch);
 
   serviceSection.addWidget(statusWidget);
@@ -380,15 +380,15 @@ function buildSettingsCard() {
   const actionSection = CardService.newCardSection();
 
   const saveButton = CardService.newTextButton()
-    .setText('💾 Save Settings')
+    .setText('?? Save Settings')
     .setOnClickAction(CardService.newAction().setFunctionName('handleSettingsSave'));
 
   const restartSetupButton = CardService.newTextButton()
-    .setText('📖 Restart Setup Wizard')
+    .setText('?? Restart Setup Wizard')
     .setOnClickAction(CardService.newAction().setFunctionName('navigateToStep1'));
 
   const backButton = CardService.newTextButton()
-    .setText('⬅️ Back to Dashboard')
+    .setText('?? Back to Dashboard')
     .setOnClickAction(CardService.newAction().setFunctionName('navigateToDashboard'));
 
   actionSection.addWidget(saveButton);
@@ -502,7 +502,7 @@ function toggleServiceStatus(e) {
     ensureAutoSyncTrigger();
     
     return CardService.newActionResponseBuilder()
-      .setNotification(CardService.newNotification().setText("✅ Sync service resumed! (Skipped past offline emails)"))
+      .setNotification(CardService.newNotification().setText("? Sync service resumed! (Skipped past offline emails)"))
       .setNavigation(CardService.newNavigation().updateCard(buildSettingsCard()))
       .build();
   } else {
@@ -514,7 +514,7 @@ function toggleServiceStatus(e) {
     removeAllSyncTriggers();
     
     return CardService.newActionResponseBuilder()
-      .setNotification(CardService.newNotification().setText("⏸️ Sync service paused."))
+      .setNotification(CardService.newNotification().setText("?? Sync service paused."))
       .setNavigation(CardService.newNavigation().updateCard(buildSettingsCard()))
       .build();
   }
@@ -787,11 +787,14 @@ function callGeminiApiWithFallback(apiKey, payload) {
 
   for (let i = 0; i < candidateModels.length; i++) {
     const model = candidateModels[i];
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
     const options = {
       method: "post",
       contentType: "application/json",
+      headers: {
+        "x-goog-api-key": apiKey
+      },
       payload: JSON.stringify(payload),
       muteHttpExceptions: true
     };
@@ -815,3 +818,4 @@ function callGeminiApiWithFallback(apiKey, payload) {
   Logger.log("Critical Error: All fallback models failed.");
   return null;
 }
+
