@@ -1,4 +1,4 @@
-# <p align="center"><img src="./assets/loopday-icon.jpg" alt="LoopDay Icon" width="72" height="72" style="border-radius: 18px;" /><br/><b>Loop<span style="color:#FF5733;">day</span></b> — AI Academic Assistant</p>
+# <p align="center"><img src="./assets/loopday-icon.png" alt="LoopDay Icon" width="72" height="72" /><br/><b>Loop<span style="color:#FF5733;">day</span></b> — AI Academic Assistant</p>
 
 <p align="center">
   <b>Your schedule, on autopilot.</b><br/>
